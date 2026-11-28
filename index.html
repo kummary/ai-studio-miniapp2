@@ -4,32 +4,355 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>AI Studio — Генератор зображень</title>
-  <!-- Офіційний скрипт Telegram Web App -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- Tailwind CSS для швидкої та сучасної стилізації -->
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      --bg-color: #0f172a;
-      --card-bg: #1e293b;
-      --accent: #6366f1;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: var(--bg-color);
+      background-color: #0f172a;
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 90px;
       -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
     }
-    /* Приховуємо скролбар для горизонтальних списків */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    
-    .glass-card {
-      background: rgba(30, 41, 59, 0.75);
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(30, 41, 59, 0.85);
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    .active-ring {
-      border-color: #818cf8 !important;
-      background: rgba(99, 102, 241, 0.2) !important;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-box {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px;
+    }
+    .brand h1 { font-size: 15px; font-weight: 700; }
+    .brand p { font-size: 11px; color: #94a3b8; }
+    .balance-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: #1e293b; border: 1px solid rgba(99, 102, 241, 0.4);
+      border-radius: 999px; padding: 4px 6px 4px 12px;
+      color: #fbbf24; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .plus-icon {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #6366f1; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+    main { max-width: 440px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+    .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .sec-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
+    .enhance-btn { background: none; border: none; color: #818cf8; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .textarea-wrap { position: relative; }
+    textarea {
+      width: 100%; background: #1e293b; border: 1px solid #334155;
+      border-radius: 16px; padding: 14px; color: #fff; font-size: 14px;
+      resize: none; outline: none; font-family: inherit;
+    }
+    textarea:focus { border-color: #6366f1; }
+    .clear-btn {
+      position: absolute; bottom: 10px; right: 10px;
+      background: rgba(15, 23, 42, 0.6); border: none; color: #94a3b8;
+      font-size: 11px; padding: 4px 8px; border-radius: 8px; cursor: pointer;
+    }
+    .styles-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .styles-scroll::-webkit-scrollbar { display: none; }
+    .style-btn {
+      flex-shrink: 0; width: 88px; padding: 12px 8px;
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px; color: #f8fafc; text-align: center; cursor: pointer;
+    }
+    .style-btn.active {
+      border-color: #818cf8; background: rgba(99, 102, 241, 0.22);
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.25);
+    }
+    .style-emoji { font-size: 24px; margin-bottom: 4px; }
+    .style-name { font-size: 12px; font-weight: 500; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .seg-control {
+      display: flex; background: #1e293b; padding: 4px;
+      border-radius: 12px; border: 1px solid #334155; gap: 4px;
+    }
+    .seg-btn {
+      flex: 1; padding: 8px 4px; border: none; border-radius: 8px;
+      background: transparent; color: #94a3b8; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .seg-btn.active { background: #6366f1; color: #fff; }
+    .result-box {
+      border-radius: 16px; border: 1px solid #334155; background: #1e293b;
+      aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .result-box img { width: 100%; height: 100%; object-fit: cover; }
+    .spinner {
+      width: 36px; height: 36px; border: 4px solid #6366f1;
+      border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      padding: 14px 16px; background: linear-gradient(to top, #020617 70%, transparent);
+    }
+    .gen-btn {
+      max-width: 440px; width: 100%; margin: 0 auto; display: flex;
+      align-items: center; justify-content: center; gap: 8px;
+      padding: 15px; border: none; border-radius: 16px;
+      background: linear-gradient(90deg, #4f46e5, #9333ea);
+      color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+    }
+    .cost-badge { background: rgba(0,0,0,0.3); padding: 3px 10px; border-radius: 999px; font-size: 12px; color: #fcd34d; }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 24px;
+      padding: 20px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .pack-btn {
+      width: 100%; padding: 14px; border-radius: 16px; background: #1e293b;
+      border: 1px solid #334155; color: #fff; display: flex;
+      justify-content: space-between; align-items: center; cursor: pointer; text-align: left;
+    }
+    .pack-btn.hit { border-color: #6366f1; background: rgba(99, 102, 241, 0.15); }
+    .stars-tag { background: #6366f1; padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo-box">AI</div>
+      <div>
+        <h1>ШІ-Студія</h1>
+        <p id="userGreeting">Готовий до генерації</p>
+      </div>
+    </div>
+    <button class="balance-btn" onclick="openTopUpModal()">
+      <span>⚡ <span id="balanceDisplay">25</span></span>
+      <span class="plus-icon">+</span>
+    </button>
+  </header>
+
+  <main>
+    <div>
+      <div class="label-row">
+        <span class="sec-label">Опис зображення</span>
+        <button class="enhance-btn" id="enhanceBtn" onclick="magicEnhancePrompt()">✨ Покращити промпт</button>
+      </div>
+      <div class="textarea-wrap">
+        <textarea id="promptInput" rows="3" placeholder="Наприклад: кіт-космонавт у неоновому скафандрі на фоні Києва вночі..."></textarea>
+        <button class="clear-btn" onclick="clearPrompt()">Очистити</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="label-row"><span class="sec-label">Стиль</span></div>
+      <div class="styles-scroll">
+        <button class="style-btn active" data-style="photorealistic" onclick="selectStyle(this)">
+          <div class="style-emoji">📸</div><div class="style-name">Фото</div>
+        </button>
+        <button class="style-btn" data-style="3d-render" onclick="selectStyle(this)">
+          <div class="style-emoji">🧸</div><div class="style-name">3D Арт</div>
+        </button>
+        <button class="style-btn" data-style="cyberpunk" onclick="selectStyle(this)">
+          <div class="style-emoji">🌆</div><div class="style-name">Кіберпанк</div>
+        </button>
+        <button class="style-btn" data-style="anime" onclick="selectStyle(this)">
+          <div class="style-emoji">🎌</div><div class="style-name">Аніме</div>
+        </button>
+        <button class="style-btn" data-style="logo" onclick="selectStyle(this)">
+          <div class="style-emoji">🎨</div><div class="style-name">Логотип</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="label-row"><span class="sec-label">Формат</span></div>
+        <div class="seg-control">
+          <button class="seg-btn ratio-btn active" data-ratio="1:1" onclick="selectRatio(this)">1:1</button>
+          <button class="seg-btn ratio-btn" data-ratio="9:16" onclick="selectRatio(this)">9:16</button>
+          <button class="seg-btn ratio-btn" data-ratio="16:9" onclick="selectRatio(this)">16:9</button>
+        </div>
+      </div>
+      <div>
+        <div class="label-row"><span class="sec-label">Якість</span></div>
+        <div class="seg-control">
+          <button class="seg-btn quality-btn active" data-cost="5" data-model="fast" onclick="selectQuality(this)">Базова</button>
+          <button class="seg-btn quality-btn" data-cost="15" data-model="hd" onclick="selectQuality(this)">HD Pro</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultSection" class="hidden">
+      <div class="label-row">
+        <span class="sec-label">Результат</span>
+        <span style="font-size: 11px; color: #34d399;">✓ Надіслано в чат бота</span>
+      </div>
+      <div class="result-box">
+        <div id="loader" class="hidden" style="text-align: center; padding: 20px;">
+          <div class="spinner"></div>
+          <p style="font-size: 12px; color: #cbd5e1;">Нейромережа малює шедевр...</p>
+        </div>
+        <img id="generatedImage" src="" alt="Result" class="hidden">
+      </div>
+    </div>
+  </main>
+
+  <div class="bottom-bar">
+    <button class="gen-btn" id="generateBtn" onclick="startGeneration()">
+      <span>Згенерувати</span>
+      <span class="cost-badge">- <span id="costDisplay">5</span> ⚡</span>
+    </button>
+  </div>
+
+  <div id="topUpModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="font-size: 16px;">Поповнити баланс ⚡</h2>
+        <button onclick="closeTopUpModal()" style="background: #1e293b; border: none; color: #94a3b8; width: 28px; height: 28px; border-radius: 50%; cursor: pointer;">✕</button>
+      </div>
+      <p style="font-size: 12px; color: #94a3b8;">Обери пакет кредитів для генерації зображень:</p>
+      <button class="pack-btn" onclick="buyPack(100)">
+        <div>
+          <div style="font-weight: 700; font-size: 14px;">100 ⚡ Стартовий</div>
+          <div style="font-size: 11px; color: #94a3b8;">До 20 зображень</div>
+        </div>
+        <span class="stars-tag">50 ⭐ Stars</span>
+      </button>
+      <button class="pack-btn hit" onclick="buyPack(350)">
+        <div>
+          <div style="font-weight: 700; font-size: 14px;">350 ⚡ Оптимальний 🔥</div>
+          <div style="font-size: 11px; color: #a5b4fc;">До 70 зображень + вигода 25%</div>
+        </div>
+        <span class="stars-tag">130 ⭐ Stars</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try {
+        tg.expand();
+        tg.ready();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+          document.getElementById('userGreeting').innerText = `Привіт, ${tg.initDataUnsafe.user.first_name}!`;
+        }
+      } catch (e) {}
+    }
+
+    let state = { balance: 25, style: 'photorealistic', ratio: '1:1', model: 'fast', cost: 5 };
+
+    function haptic(type = 'light') {
+      if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.impactOccurred(type); } catch (e) {}
+      }
+    }
+
+    function selectStyle(btn) {
+      haptic('light');
+      document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.style = btn.dataset.style;
+    }
+
+    function selectRatio(btn) {
+      haptic('light');
+      document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.ratio = btn.dataset.ratio;
+    }
+
+    function selectQuality(btn) {
+      haptic('light');
+      document.querySelectorAll('.quality-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.model = btn.dataset.model;
+      state.cost = parseInt(btn.dataset.cost);
+      document.getElementById('costDisplay').innerText = state.cost;
+    }
+
+    function clearPrompt() {
+      haptic('light');
+      document.getElementById('promptInput').value = '';
+    }
+
+    function magicEnhancePrompt() {
+      const input = document.getElementById('promptInput');
+      const currentText = input.value.trim();
+      if (!currentText) {
+        alert('Спочатку напиши хоча б пару слів!');
+        return;
+      }
+      haptic('medium');
+      const btn = document.getElementById('enhanceBtn');
+      btn.innerText = '⏳ Думаю...';
+      setTimeout(() => {
+        input.value = `${currentText}, кінематографічне освітлення, висока деталізація, 8k, професійний рендер`;
+        btn.innerText = '✨ Покращити промпт';
+      }, 500);
+    }
+
+    function startGeneration() {
+      const prompt = document.getElementById('promptInput').value.trim();
+      if (!prompt) {
+        alert('Введи опис зображення!');
+        return;
+      }
+      if (state.balance < state.cost) {
+        openTopUpModal();
+        return;
+      }
+      haptic('heavy');
+      state.balance -= state.cost;
+      document.getElementById('balanceDisplay').innerText = state.balance;
+
+      const resultSection = document.getElementById('resultSection');
+      const loader = document.getElementById('loader');
+      const img = document.getElementById('generatedImage');
+      const genBtn = document.getElementById('generateBtn');
+
+      resultSection.classList.remove('hidden');
+      loader.classList.remove('hidden');
+      img.classList.add('hidden');
+      genBtn.disabled = true;
+      genBtn.style.opacity = '0.5';
+
+      setTimeout(() => {
+        loader.classList.add('hidden');
+        img.src = `https://picsum.photos/seed/${Date.now()}/800/800`;
+        img.classList.remove('hidden');
+        genBtn.disabled = false;
+        genBtn.style.opacity = '1';
+      }, 2000);
+    }
+
+    function openTopUpModal() {
+      haptic('light');
+      document.getElementById('topUpModal').classList.remove('hidden');
+    }
+
+    function closeTopUpModal() {
+      document.getElementById('topUpModal').classList.add('hidden');
+    }
+
+    function buyPack(amount) {
+      haptic('success');
+      state.balance += amount;
+      document.getElementById('balanceDisplay').innerText = state.balance;
+      closeTopUpModal();
+    }
+  </script>
+</body>
+</html>
